@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Anuks Deal Analyzer</title>
+  <meta name="theme-color" content="#0b1020" />
+  <!-- Chart.js for compare chart -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- SheetJS for Excel export -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="logo.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Anuks Deal Analyzer">
+  <style>
+    :root{
+      --bg:#1a1a1a;--card:#2a2a2a;--text:#ffffff;--muted:#999999;--line:#007bff;--accent:#007bff;
+      --gold:#d4af37;--good:#153b2d;--warn:#4a3a16;--bad:#4a1e1e;--goodline:#26674f;--warnline:#8c6e27;--badline:#8b3636;
+      --white:#ffffff;--dark:#111827;--soft:#eef2ff;
+    }
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#1a1a1a;color:var(--text)}
+    .phone{max-width:560px;margin:0 auto;min-height:100vh;padding:14px 0 24px}
+    .card{background:#2a2a2a;margin:14px 12px;border-radius:8px;padding:20px;border:2px solid #007bff;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+    .logo-card{padding:18px}
+    .logo-wrap{display:flex;align-items:center;gap:14px}
+    .logo-box{background:#f8fafc;border-radius:8px;padding:10px;min-width:110px;display:flex;align-items:center;justify-content:center;border:2px solid #007bff}
+    .logo-box img{max-width:88px;max-height:88px;display:block}
+    .logo-text .title{font-size:22px;font-weight:700;color:#f8fafc;line-height:1.1}
+    .logo-text .sub1{font-size:15px;color:var(--gold);margin-top:6px}
+    .logo-text .sub2{font-size:15px;color:var(--muted);margin-top:4px}
+    .section-title{margin:0 0 15px;font-size:18px;font-weight:bold;letter-spacing:.06em;text-transform:uppercase;color:#007bff;border-bottom:none;padding-bottom:0}
+    label{display:block;font-size:14px;color:#ccc;margin:10px 0 8px;font-weight:bold}
+    input, textarea, select{width:100%;padding:13px 12px;border-radius:6px;border:2px solid #555;font-size:16px;background:#333;color:var(--text)}
+    input::placeholder{color:#888 !important;opacity:1 !important}
+    textarea{resize:vertical;min-height:180px;font-family:Arial,Helvetica,sans-serif;background:#333;border:2px solid #555}
+    input.num{text-align:right}
+    .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+    .btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+    button{border:0;border-radius:6px;padding:13px 12px;font-size:16px;cursor:pointer;font-weight:bold;background:#007bff;color:#ffffff}
+    button:hover{background:#0056b3}
+    .primary{background:#007bff;color:#ffffff;font-weight:bold}
+    .primary:hover{background:#0056b3}
+    .secondary{background:#007bff;color:#ffffff}
+    .secondary:hover{background:#0056b3}
+    .metric-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .metric{padding:12px;border:2px solid #555;border-radius:6px;background:#333}
+    .metric .name{font-size:14px;color:#ccc;margin-bottom:6px;font-weight:bold}
+    .metric .value{font-size:24px;font-weight:bold;color:#fff;text-align:right}
+    #verdictOut{text-align:left}
+    .decision{padding:14px;border-radius:6px;font-weight:bold;margin-top:10px;font-size:16px;text-align:center;word-wrap:break-word;overflow-wrap:break-word}
+    .good{background:var(--good);border:1px solid var(--goodline)}
+    .warn{background:var(--warn);border:1px solid var(--warnline)}
+    .bad{background:var(--bad);border:1px solid var(--badline)}
+    .summary{font-size:15px;color:var(--muted);line-height:1.45;margin-top:10px}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:10px 6px;border-bottom:1px solid #555;text-align:left;font-size:15px;vertical-align:top}
+    th{color:#ccc;font-weight:bold}
+    .saved-item{padding:10px;border-bottom:1px solid #555;font-size:15px;background:#333;margin-bottom:10px;border-radius:6px;border:1px solid #555}
+    .delete-btn{position:absolute;right:10px;top:10px;background:#dc2626;color:var(--text);border:none;padding:6px 12px;border-radius:6px;font-size:14px;cursor:pointer;font-weight:bold}
+    .delete-btn:hover{background:#b91c1c}
+    .modal-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.7);display:flex;align-items:center;justify-content:center;z-index:1000}
+    .modal{background:#ffffff;border:2px solid #007bff;border-radius:8px;padding:20px;max-width:420px;width:90%;box-shadow:0 10px 40px rgba(0,0,0,.5);color:#111827}
+    .modal h3{margin:0 0 10px;font-size:19px;color:#111827}
+    .modal p{color:#374151;margin:0 0 20px;font-size:15px}
+    .modal-buttons{display:flex;gap:10px;justify-content:flex-end}
+    .modal-btn{border:0;border-radius:6px;padding:10px 20px;font-size:15px;cursor:pointer;font-weight:bold}
+    .modal-no{background:#ef4444;color:#fff}
+    .modal-yes{background:#22c55e;color:#fff}
+    .message-toast{position:fixed;left:50%;top:50%;transform:translate(-50%, -50%);background:#fff;color:#111827;border:2px solid #007bff;border-radius:8px;padding:16px 24px;box-shadow:0 10px 40px rgba(0,0,0,.5);z-index:1100;max-width:90%;font-size:16px;font-weight:bold;text-align:center}
+    .section-menu{position:fixed;top:15px;right:15px;z-index:1000}
+    .section-menu select{padding:8px 10px;border-radius:6px;font-size:14px;width:145px;background:#333;border:2px solid #007bff;color:var(--text);cursor:pointer}
+    .section-menu select:focus{outline:2px solid #007bff}
+    .dashboard-good{color:#22c55e}
+    .compare-section{background:#333;padding:15px;border-radius:6px;margin-bottom:10px;max-height:300px;overflow-y:auto;min-height:60px}
+    .compare-deal{background:#333;padding:10px;margin-bottom:10px;border-radius:6px;border:1px solid #555;display:flex;justify-content:space-between;align-items:flex-start}
+    #compareChart{height:320px !important;width:100% !important;max-width:100vw !important;min-height:220px !important;border-radius:8px;background:#ffffff !important;display:block;margin-top:15px}
+    .save-section{display:flex;gap:10px;margin-top:15px}
+    .save-section button{width:50%;height:50px}
+    @media (max-width:420px){
+      .two,.three,.metric-grid,.btns{grid-template-columns:1fr}
+      .logo-wrap{align-items:flex-start}
+      .section-menu{width:150px}
+      .bar-row{grid-template-columns:1fr}
+      .bar-value{text-align:left}
+    }
+    @media print{
+      .section-menu,.btns,button{display:none !important}
+      body{background:#fff;color:#000}
+      .card{box-shadow:none;border:1px solid #ddd;background:#fff;color:#000}
+      input,textarea{border:1px solid #ddd;background:#fff;color:#000}
+    }
+  </style>
+  <meta name="app-version" content="2026.04.05.032955">\n</head>
+<body>
+  <div class="section-menu">
+    <select id="sectionMenu">
+      <option value="">Go to section…</option>
+      <option value="#propertyInputsSection">Property Inputs</option>
+      <option value="#financingSection">Acquisition / Hold Financing</option>
+      <option value="#refinanceSection">Refinance / Stabilization</option>
+      <option value="#dashboardSection">Investment Dashboard</option>
+      <option value="#coreResultsSection">Core Results</option>
+      <option value="#executiveSummarySection">Executive Summary</option>
+      <option value="#brokerResponseSection">Broker Response Generator</option>
+      <option value="#savedDealsSection">Saved Deals</option>
+      <option value="#dealComparisonSection">Deal Comparison Chart</option>
+    </select>
+  </div>
+
+  <div class="phone">
+    <div class="card logo-card">
+      <div class="logo-wrap">
+        <div class="logo-box">
+          <img src="logo.png" alt="Anuks Home Solutions logo">
+        </div>
+        <div class="logo-text">
+          <div class="title">Anuks Deal Analyzer</div>
+          <div class="sub1">Luxury Investor Dashboard</div>
+          <div class="sub2">Professional mixed-deal screening tool</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="propertyInputsSection"></div>
+    <div class="card">
+      <div class="section-title">Property Inputs</div>
+      <label>Deal Name</label><input id="dealName" value="Sample 30-Unit Houston Deal" placeholder="Sample 30-Unit Houston Deal">
+      <label>Submarket</label><input id="submarket" value="Houston" placeholder="Houston">
+      <label>Broker Name</label><input id="brokerName" value="" placeholder="Optional">
+      <div class="two">
+        <div><label>Purchase Price</label><input class="num" id="purchasePrice" type="text" inputmode="decimal" placeholder="$ 1,800,000" value="1800000"></div>
+        <div><label>Units</label><input class="num" id="units" type="text" inputmode="numeric" placeholder="30" value="30"></div>
+      </div>
+      <div class="two">
+        <div><label>Average Monthly Rent</label><input class="num" id="avgRent" type="text" inputmode="decimal" placeholder="$ 1,050" value="1050"></div>
+        <div><label>Occupancy</label><input class="num" id="occupancy" type="text" inputmode="decimal" placeholder="90 %" value="90"></div>
+      </div>
+      <div class="two">
+        <div><label>Market Rent</label><input class="num" id="marketRent" type="text" inputmode="decimal" placeholder="$ 1,150" value="1150"></div>
+        <div><label>Expense Ratio</label><input class="num" id="expenseRatio" type="text" inputmode="decimal" placeholder="45 %" value="45"></div>
+      </div>
+      <div class="two">
+        <div><label>Rehab Cost</label><input class="num" id="rehab" type="text" inputmode="decimal" placeholder="$ 300,000" value="300000"></div>
+        <div><label>Other Costs</label><input class="num" id="otherCosts" type="text" inputmode="decimal" placeholder="$ 50,000" value="50000"></div>
+      </div>
+    </div>
+
+    <div id="financingSection"></div>
+    <div class="card">
+      <div class="section-title">Acquisition Hold Financing</div>
+      <div class="three">
+        <div><label>LTV</label><input class="num" id="ltv" type="text" inputmode="decimal" placeholder="70 %" value="70"></div>
+        <div><label>Interest Rate</label><input class="num" id="interestRate" type="text" inputmode="decimal" placeholder="12 %" value="12"></div>
+        <div><label>Hold Months</label><input class="num" id="holdMonths" type="text" inputmode="numeric" placeholder="6" value="6"></div>
+      </div>
+    </div>
+
+    <div id="refinanceSection"></div>
+    <div class="card">
+      <div class="section-title">Refinance / Stabilization</div>
+      <div class="three">
+        <div><label>Stabilized Occ</label><input class="num" id="stabilizedOcc" type="text" inputmode="decimal" placeholder="93 %" value="93"></div>
+        <div><label>Exit Cap Rate</label><input class="num" id="exitCap" type="text" inputmode="decimal" placeholder="7.25 %" value="7.25"></div>
+        <div><label>Permanent DSCR</label><input class="num" id="dscr" type="text" inputmode="decimal" placeholder="1.25" value="1.25"></div>
+      </div>
+      <div class="three">
+        <div><label>Permanent Rate</label><input class="num" id="permRate" type="text" inputmode="decimal" placeholder="7.5 %" value="7.5"></div>
+        <div><label>Amortization (years)</label><input class="num" id="amortYears" type="text" inputmode="numeric" placeholder="30" value="30"></div>
+        <div><label>Permanent LTV</label><input class="num" id="permLtv" type="text" inputmode="decimal" placeholder="75 %" value="75"></div>
+      </div>
+      <div style="margin-top:12px;">
+        <button class="secondary" onclick="saveDeal()" style="width:100%;">Save Deal</button>
+      </div>
+      <div class="btns">
+        <button class="secondary" onclick="downloadBrokerResponse()">Download Summary</button>
+        <button class="secondary" onclick="resetDefaults()">Reset</button>
+      </div>
+    </div>
+
+    <div id="dashboardSection"></div>
+    <div class="card">
+      <div class="section-title">Investment Dashboard</div>
+      <div class="metric-grid">
+        <div class="metric"><div class="name">Verdict</div><div class="value dashboard-good" id="verdictOut">REVIEW</div></div>
+        <div class="metric"><div class="name">Deal Score</div><div class="value" id="dealScoreOut">0%</div></div>
+      </div>
+      <div id="riskFlags" class="summary">Risk flags will appear here.</div>
+    </div>
+
+    <div id="coreResultsSection"></div>
+    <div class="card">
+      <div class="section-title">Core Results</div>
+      <div class="metric-grid">
+        <div class="metric"><div class="name">NOI</div><div class="value" id="noiOut">$0</div></div>
+        <div class="metric"><div class="name">Cap Rate</div><div class="value" id="capRateOut">0.00%</div></div>
+        <div class="metric"><div class="name">Price / Unit</div><div class="value" id="ppuOut">$0</div></div>
+        <div class="metric"><div class="name">Cash to Close</div><div class="value" id="cashCloseOut">$0</div></div>
+        <div class="metric"><div class="name">Total Cash Invested</div><div class="value" id="cashInvestedOut">$0</div></div>
+        <div class="metric"><div class="name">Stabilized NOI</div><div class="value" id="stabilizedNoiOut">$0</div></div>
+        <div class="metric"><div class="name">Stabilized Value</div><div class="value" id="stabilizedValueOut">$0</div></div>
+        <div class="metric"><div class="name">Refi Result</div><div class="value" id="refiOut">$0</div></div>
+      </div>
+      <div id="decisionBox" class="decision warn">Ready to analyze</div>
+      <div id="summaryText" class="summary"></div>
+    </div>
+
+    <div id="executiveSummarySection"></div>
+    <div class="card">
+      <div class="section-title">Executive Summary</div>
+      <table>
+        <tr><th>Metric</th><th>Value</th></tr>
+        <tr><td>Gross Annual Rent</td><td id="grossRentOut">$0</td></tr>
+        <tr><td>Effective Income</td><td id="effectiveIncomeOut">$0</td></tr>
+        <tr><td>Expenses</td><td id="expensesOut">$0</td></tr>
+        <tr><td>Estimated Loan Amount</td><td id="loanAmountOut">$0</td></tr>
+        <tr><td>Hold Interest Cost</td><td id="holdInterestOut">$0</td></tr>
+        <tr><td>DSCR-Based Max Permanent Loan</td><td id="permLoanOut">$0</td></tr>
+        <tr><td>Refi LTV Loan Limit</td><td id="refiLtvOut">$0</td></tr>
+      </table>
+    </div>
+
+    <div id="brokerResponseSection"></div>
+    <div class="card">
+      <div class="section-title">Broker Response Generator</div>
+      <label>Generated Response</label>
+      <textarea id="brokerResponseBox"></textarea>
+      <div class="btns">
+        <button class="secondary" onclick="generateBrokerResponse()">Generate Response</button>
+        <button class="secondary" onclick="copyGeneratedResponse()">Copy Response</button>
+      </div>
+      <div class="btns">
+        <button class="secondary" onclick="window.print()">Export / Print PDF</button>
+        <button class="secondary" onclick="shareDealSummary()">Share Summary</button>
+      </div>
+    </div>
+
+    <div id="savedDealsSection"></div>
+    <div class="card">
+      <div class="section-title">Saved Deals</div>
+      <div id="savedDeals">No saved deals yet.</div>
+      <div style="margin-top:15px;text-align:right;">
+        <button class="secondary" id="exportAll" onclick="exportReport()" style="width:auto;padding:10px 20px;">Export Report</button>
+      </div>
+    </div>
+
+    <div id="dealComparisonSection"></div>
+    <div class="card">
+      <div class="section-title">📊 DEAL COMPARISON CHART</div>
+      <div id="compareList" class="compare-section">
+        <!-- Compare deals will be rendered here by renderCompareList() -->
+      </div>
+      <div class="save-section">
+        <button class="secondary" id="refreshChart">Refresh Chart</button>
+        <button class="secondary" id="clearCompare">Clear Selection</button>
+      </div>
+      <canvas id="compareChart" width="300" height="200"></canvas>
+    </div>
+  </div>
+
+<script>
+// Debug: Log script load
+console.log('Anuks Deal Analyzer script loading...');
+
+const defaults = {
+  dealName:'Sample 30-Unit Houston Deal',submarket:'Houston',brokerName:'',purchasePrice:'1800000',units:'30',avgRent:'1050',occupancy:'90',marketRent:'1150',expenseRatio:'45',rehab:'300000',otherCosts:'50000',
+  ltv:'70',interestRate:'12',holdMonths:'6',stabilizedOcc:'93',exitCap:'7.25',dscr:'1.25',permRate:'7.5',amortYears:'30',permLtv:'75'
+};
+let savedDeals = [];
+
+function n(id){
+  const el = document.getElementById(id);
+  const val = (el.value || '').replace(/[$%,\s]/g, '');
+  return Number(val) || 0;
+}
+function t(id){ return document.getElementById(id).value || ''; }
+function set(id,val){ document.getElementById(id).textContent = val; }
+function money(v){ return new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(v); }
+function pct(v){ return Number(v).toFixed(2) + '%'; }
+
+function formatNumber(value, decimals = 2) {
+  const num = typeof value === 'string' ? parseFloat(value.replace(/,/g, '')) : value;
+  if (isNaN(num)) return '';
+  return new Intl.NumberFormat('en-US', {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals
+  }).format(num);
+}
+
+function formatInputValue(input, decimals = 2) {
+  const rawValue = input.value.replace(/[$%,\s]/g, '');
+  if (rawValue && !isNaN(rawValue)) {
+    const formatted = formatNumber(rawValue, decimals);
+    
+    // Determine which symbol to add based on field ID
+    const currencyFields = ['purchasePrice', 'avgRent', 'marketRent', 'rehab', 'otherCosts'];
+    const percentFields = ['occupancy', 'expenseRatio', 'ltv', 'interestRate', 'stabilizedOcc', 'exitCap', 'permRate', 'permLtv'];
+    
+    if (currencyFields.includes(input.id)) {
+      input.value = '$ ' + formatted;
+    } else if (percentFields.includes(input.id)) {
+      input.value = formatted + ' %';
+    } else {
+      input.value = formatted;
+    }
+  }
+}
+
+function showMessage(message){
+  const existing = document.querySelector('.message-toast');
+  if(existing) existing.remove();
+  const toast = document.createElement('div');
+  toast.className = 'message-toast';
+  toast.textContent = message;
+  document.body.appendChild(toast);
+  setTimeout(() => toast.remove(), 2200);
+}
+
+function showConfirmation(title, message, onYes) {
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.innerHTML = `
+    <div class="modal">
+      <h3>${title}</h3>
+      <p>${message}</p>
+      <div class="modal-buttons">
+        <button class="modal-btn modal-no" onclick="this.closest('.modal-overlay').remove()">No</button>
+        <button class="modal-btn modal-yes" id="confirmYes">Yes</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+
+  document.getElementById('confirmYes').onclick = () => {
+    overlay.remove();
+    onYes();
+  };
+
+  overlay.onclick = (e) => {
+    if (e.target === overlay) overlay.remove();
+  };
+}
+
+function annualDebtConstant(rate, years){
+  const r = rate / 12;
+  const nper = years * 12;
+  if (r === 0) return 12 / nper;
+  const monthly = (r * Math.pow(1+r,nper)) / (Math.pow(1+r,nper)-1);
+  return monthly * 12;
+}
+
+function persistState(){
+  const fields = [...document.querySelectorAll('input')].reduce((acc, el) => {
+    // Only save non-empty values
+    if(el.value && el.value.trim() !== '') {
+      acc[el.id] = el.value;
+    }
+    return acc;
+  }, {});
+  localStorage.setItem('anuksDealAnalyzerFields', JSON.stringify(fields));
+  localStorage.setItem('anuksSavedDeals', JSON.stringify(savedDeals));
+}
+
+function restoreState(){
+  try{
+    const savedFields = JSON.parse(localStorage.getItem('anuksDealAnalyzerFields') || '{}');
+    
+    // Only restore if we have saved non-empty values
+    Object.entries(savedFields).forEach(([k,v]) => {
+      const el = document.getElementById(k);
+      if(el && v && v !== '') el.value = v;
+    });
+    
+    savedDeals = JSON.parse(localStorage.getItem('anuksSavedDeals') || '[]');
+  }catch(e){
+    savedDeals = [];
+  }
+}
+
+function updateDashboard(capRate, totalCashInvested, refiResult, rentUpside, workforceFit){
+  let score = 50;
+  if(capRate >= 7) score += 15;
+  else if(capRate >= 6) score += 10;
+  else score -= 10;
+
+  if(refiResult >= 0) score += 20;
+  else if(refiResult > -100000) score += 5;
+  else score -= 15;
+
+  if(rentUpside) score += 10;
+  if(workforceFit) score += 10;
+  if(totalCashInvested > 700000) score -= 10;
+  score = Math.max(0, Math.min(100, Math.round(score)));
+
+  let verdict = 'REVIEW';
+  if(score >= 80) verdict = 'GO';
+  else if(score <= 49) verdict = 'PASS';
+
+  const verdictEl = document.getElementById('verdictOut');
+  verdictEl.textContent = verdict;
+  verdictEl.style.color = '#22c55e';
+  document.getElementById('dealScoreOut').textContent = score + '%';
+
+  const flags = [];
+  if(capRate < 6) flags.push('Cap rate below quick-screen threshold');
+  if(refiResult < 0) flags.push('Refinance does not fully cover payoff');
+  if(totalCashInvested > 700000) flags.push('Higher cash requirement');
+  if(!rentUpside) flags.push('Limited rent upside under current assumptions');
+  if(flags.length === 0) flags.push('No major risk flags under current assumptions');
+  const riskFlagsEl = document.getElementById('riskFlags');
+  riskFlagsEl.textContent = 'Risk Flags: ' + flags.join(' • ');
+  riskFlagsEl.style.color = (flags.length > 0 && flags[0] !== 'No major risk flags under current assumptions') ? '#ef4444' : '#999999';
+}
+
+function calculate(){
+  const dealName=t('dealName'), submarket=t('submarket');
+  const purchasePrice=n('purchasePrice'), units=Math.max(n('units'),1), avgRent=n('avgRent');
+  const occupancy=n('occupancy')/100, marketRent=n('marketRent'), expenseRatio=n('expenseRatio')/100;
+  const rehab=n('rehab'), otherCosts=n('otherCosts');
+  const ltv=n('ltv')/100, interestRate=n('interestRate')/100, holdMonths=n('holdMonths');
+  const stabilizedOcc=n('stabilizedOcc')/100, exitCap=n('exitCap')/100, dscr=n('dscr');
+  const permRate=n('permRate')/100, amortYears=n('amortYears'), permLtv=n('permLtv')/100;
+
+  // Show centered message if purchase price is empty
+  if(!purchasePrice || purchasePrice === 0) {
+    showMessage('⚠️ Purchase Price is required to analyze this deal.');
+    return;
+  }
+
+  const grossAnnualRent = avgRent * units * 12;
+  const effectiveIncome = grossAnnualRent * occupancy;
+  const expenses = effectiveIncome * expenseRatio;
+  const noi = effectiveIncome - expenses;
+  const capRate = purchasePrice ? (noi / purchasePrice) * 100 : 0;
+  const ppu = purchasePrice / units;
+
+  const loanAmount = purchasePrice * ltv;
+  const annualInterest = loanAmount * interestRate;
+  const holdInterest = annualInterest * (holdMonths / 12);
+  const cashToClose = (purchasePrice - loanAmount) + rehab + otherCosts;
+  const totalCashInvested = cashToClose + holdInterest;
+
+  const stabilizedGross = marketRent * units * 12;
+  const stabilizedIncome = stabilizedGross * stabilizedOcc;
+  const stabilizedExpenses = stabilizedIncome * expenseRatio;
+  const stabilizedNoi = stabilizedIncome - stabilizedExpenses;
+  const stabilizedValue = exitCap ? stabilizedNoi / exitCap : 0;
+
+  const constant = annualDebtConstant(permRate, amortYears);
+  const dscrLoan = (constant && dscr) ? stabilizedNoi / (dscr * constant) : 0;
+  const ltvLoan = stabilizedValue * permLtv;
+  const maxPermLoan = Math.min(dscrLoan, ltvLoan);
+  const refiResult = maxPermLoan - loanAmount;
+
+  let score = 0;
+  const rentUpside = marketRent > avgRent;
+  const capPass = capRate >= 6;
+  const workforceFit = units >= 25 && units <= 50 && avgRent <= marketRent;
+  if (rentUpside) score++;
+  if (capPass) score++;
+  if (workforceFit) score++;
+
+  let decisionClass='warn', decisionText='REVIEW CAREFULLY';
+  if (score >= 2){ decisionClass='good'; decisionText='MOVE FORWARD'; }
+  if (score === 0){ decisionClass='bad'; decisionText='PASS'; }
+
+  set('noiOut', money(noi));
+  set('capRateOut', pct(capRate));
+  set('ppuOut', money(ppu));
+  set('cashCloseOut', money(cashToClose));
+  set('cashInvestedOut', money(totalCashInvested));
+  set('stabilizedNoiOut', money(stabilizedNoi));
+  set('stabilizedValueOut', money(stabilizedValue));
+  set('refiOut', money(refiResult));
+
+  set('grossRentOut', money(grossAnnualRent));
+  set('effectiveIncomeOut', money(effectiveIncome));
+  set('expensesOut', money(expenses));
+  set('loanAmountOut', money(loanAmount));
+  set('holdInterestOut', money(holdInterest));
+  set('permLoanOut', money(maxPermLoan));
+  set('refiLtvOut', money(ltvLoan));
+
+  const decisionBox = document.getElementById('decisionBox');
+  decisionBox.className = 'decision ' + decisionClass;
+  const displayName = dealName || 'this deal';
+  decisionBox.textContent = decisionText + ': ' + displayName;
+
+  const bullets = [
+    rentUpside ? 'Rent appears below market, which suggests upside.' : 'Rent upside is not obvious based on current assumptions.',
+    capPass ? 'Cap rate clears the 6% quick-review threshold.' : 'Cap rate is below the 6% quick-review threshold.',
+    workforceFit ? 'Deal fits the 25–50 unit workforce housing target.' : 'Deal is outside the target range or rent positioning is weaker.',
+    refiResult >= 0 ? 'Refinance appears able to cover payoff and may return cash.' : 'Refinance may not fully cover payoff under current assumptions.'
+  ];
+  
+  const displaySubmarket = submarket || 'the market';
+  
+  document.getElementById('summaryText').textContent =
+    `${displayName} in ${displaySubmarket}: current cap rate is ${pct(capRate)}, price per unit is ${money(ppu)}, total cash invested through hold is ${money(totalCashInvested)}, and stabilized value is estimated at ${money(stabilizedValue)}. ` +
+    bullets.join(' ');
+
+  updateDashboard(capRate, totalCashInvested, refiResult, rentUpside, workforceFit);
+  persistState();
+}
+
+function currentDealData(){
+  const scoreText = document.getElementById('dealScoreOut').textContent;
+  const scoreNum = parseFloat(scoreText) || 0;
+  return {
+    // Display fields for saved deals list
+    name:t('dealName'),
+    submarket:t('submarket'),
+    cap:document.getElementById('capRateOut').textContent,
+    ppu:document.getElementById('ppuOut').textContent,
+    cash:document.getElementById('cashInvestedOut').textContent,
+    value:document.getElementById('stabilizedValueOut').textContent,
+    refi:document.getElementById('refiOut').textContent,
+    score:scoreNum,
+    // Store all input values for full reload
+    inputs: {
+      dealName: t('dealName'),
+      submarket: t('submarket'),
+      brokerName: t('brokerName'),
+      purchasePrice: document.getElementById('purchasePrice').value,
+      units: document.getElementById('units').value,
+      avgRent: document.getElementById('avgRent').value,
+      occupancy: document.getElementById('occupancy').value,
+      marketRent: document.getElementById('marketRent').value,
+      expenseRatio: document.getElementById('expenseRatio').value,
+      rehab: document.getElementById('rehab').value,
+      otherCosts: document.getElementById('otherCosts').value,
+      ltv: document.getElementById('ltv').value,
+      interestRate: document.getElementById('interestRate').value,
+      holdMonths: document.getElementById('holdMonths').value,
+      stabilizedOcc: document.getElementById('stabilizedOcc').value,
+      exitCap: document.getElementById('exitCap').value,
+      dscr: document.getElementById('dscr').value,
+      permRate: document.getElementById('permRate').value,
+      amortYears: document.getElementById('amortYears').value,
+      permLtv: document.getElementById('permLtv').value
+    }
+  };
+}
+
+function saveDeal(){
+  const dealName = t('dealName');
+  const submarket = t('submarket');
+
+  const duplicateIndex = savedDeals.findIndex(d =>
+    d.name.toLowerCase() === dealName.toLowerCase() &&
+    d.submarket.toLowerCase() === submarket.toLowerCase()
+  );
+
+  if (duplicateIndex !== -1) {
+    showConfirmation(
+      'Duplicate Deal Detected',
+      `A deal named "${dealName}" in "${submarket}" already exists. Do you want to override it with the current data?`,
+      () => {
+        calculate();
+        savedDeals[duplicateIndex] = currentDealData();
+        renderSavedDeals();
+        persistState();
+        showMessage('Deal overridden successfully.');
+      }
+    );
+  } else {
+    showConfirmation(
+      'Save Deal',
+      'Do you want to save this deal information?',
+      () => {
+        calculate();
+        savedDeals.push(currentDealData());
+        renderSavedDeals();
+        persistState();
+        showMessage('Deal saved successfully.');
+      }
+    );
+  }
+}
+
+function renderCompareList() {
+  const container = document.getElementById('compareList');
+  if (!container) return;
+  if (!Array.isArray(savedDeals) || savedDeals.length === 0) {
+    container.innerHTML = '<div style="color: #999; text-align: center; padding: 20px;">Save deals to visualize and compare metrics</div>';
+    return;
+  }
+  let html = '';
+  savedDeals.forEach((deal, index) => {
+    html += `
+      <div class="compare-deal">
+        <div>
+          <strong>${deal.name}</strong><br>
+          <small style="color: #999;">${deal.submarket || ''}</small>
+        </div>
+        <div style="display:flex;align-items:center;min-width:40px;justify-content:flex-end;">
+          <input type='checkbox' class='compare-checkbox' data-index='${index}' style='width:20px;height:20px;'>
+        </div>
+      </div>
+    `;
+  });
+  container.innerHTML = html;
+  const checkboxes = container.querySelectorAll('.compare-checkbox');
+  checkboxes.forEach(cb => {
+    cb.addEventListener('change', updateCompareChartFromSelection);
+  });
+  updateCompareChartFromSelection();
+}
+
+function updateCompareChartFromSelection() {
+  const checkboxes = document.querySelectorAll('.compare-checkbox');
+  const selected = [];
+  checkboxes.forEach(cb => {
+    if (cb.checked) {
+      const idx = parseInt(cb.getAttribute('data-index'), 10);
+      if (!isNaN(idx) && savedDeals[idx]) selected.push(savedDeals[idx]);
+    }
+  });
+  renderCompareChart(selected);
+}
+
+function renderCompareChart(selectedDeals) {
+  if (window.compareChartJS && window.compareChartJS.destroy) window.compareChartJS.destroy();
+  const canvas = document.getElementById('compareChart');
+  if (!canvas) return;
+  if (!selectedDeals || selectedDeals.length === 0) {
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#888';
+    ctx.font = '16px Arial';
+    const text = 'Select deal(s) to compare metrics';
+    const textMetrics = ctx.measureText(text);
+    const x = (canvas.width - textMetrics.width) / 2;
+    let y = canvas.height / 2 + 8;
+    ctx.fillText(text, x, y);
+    return;
+  }
+  
+  // Use metric categories as labels
+  const labels = ['Cap Rate', 'Price/Unit', 'Cash Invested', 'Stabilized Value', 'Refi Result', 'Score'];
+  
+  // Color palette for multiple deals
+  const colors = [
+    '#2563eb', // blue
+    '#22c55e', // green
+    '#f59e0b', // amber
+    '#ef4444', // red
+    '#8b5cf6', // purple
+    '#06b6d4', // cyan
+    '#ec4899', // pink
+    '#14b8a6'  // teal
+  ];
+  
+  // Create datasets for each selected deal
+  const datasets = selectedDeals.map((deal, index) => {
+    const capRate = parseFloat((deal.cap || '0').replace(/[^\d.\-]/g, '')) || 0;
+    const pricePerUnit = parseFloat((deal.ppu || '0').replace(/[^\d.\-]/g, '')) / 1000 || 0; // Convert to thousands
+    const cashInvested = parseFloat((deal.cash || '0').replace(/[^\d.\-]/g, '')) / 1000 || 0; // Convert to thousands
+    const stabilizedValue = parseFloat((deal.value || '0').replace(/[^\d.\-]/g, '')) / 1000 || 0; // Convert to thousands
+    const refiResult = parseFloat((deal.refi || '0').replace(/[^\d.\-]/g, '')) / 1000 || 0; // Convert to thousands
+    const score = Number(deal.score) || 0;
+    
+    const dataValues = [capRate, pricePerUnit, cashInvested, stabilizedValue, refiResult, score];
+    const color = colors[index % colors.length];
+    
+    return {
+      type: 'bar',
+      label: (deal.name || 'Deal').slice(0, 20),
+      data: dataValues,
+      backgroundColor: color,
+      borderColor: color,
+      borderWidth: 2,
+      barPercentage: 0.8,
+      categoryPercentage: 0.9
+    };
+  });
+  
+  window.compareChartJS = new Chart(canvas.getContext('2d'), {
+    type: 'bar',
+    data: {
+      labels: labels,
+      datasets: datasets
+    },
+    options: {
+      responsive: true,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: {
+          display: true,
+          position: 'top',
+          labels: { color: '#222', font: { size: 11 }, boxWidth: 18, padding: 8, usePointStyle: false }
+        },
+        tooltip: {
+          enabled: true,
+          mode: 'index',
+          intersect: false,
+          backgroundColor: '#fff',
+          titleColor: '#222',
+          bodyColor: '#222',
+          borderColor: '#2563eb',
+          borderWidth: 1,
+          callbacks: {
+            label: function(context) {
+              let label = context.dataset.label || '';
+              if (label) {
+                label += ': ';
+              }
+              const value = context.parsed.y;
+              const metricLabel = context.label;
+              
+              // Format based on metric type
+              if (metricLabel === 'Cap Rate') {
+                label += value.toFixed(2) + '%';
+              } else if (metricLabel === 'Score') {
+                label += value.toFixed(0) + '%';
+              } else if (metricLabel === 'Price/Unit') {
+                label += '$' + (value * 1000).toLocaleString('en-US', {maximumFractionDigits: 0});
+              } else {
+                label += '$' + (value * 1000).toLocaleString('en-US', {maximumFractionDigits: 0});
+              }
+              return label;
+            }
+          }
+        }
+      },
+      scales: {
+        y: {
+          type: 'linear',
+          beginAtZero: true,
+          title: { display: true, text: 'Values (% or $K)', color: '#222', font: { size: 12 } },
+          ticks: { color: '#222', font: { size: 11 } },
+          grid: { color: 'rgba(0,0,0,0.08)' },
+          display: true
+        },
+        x: {
+          type: 'category',
+          title: { display: false },
+          ticks: { color: '#222', font: { size: 10 }, maxRotation: 45, minRotation: 30 },
+          grid: { color: 'rgba(0,0,0,0.08)' },
+          display: true
+        }
+      },
+      animation: { duration: 600, easing: 'easeOutQuart' }
+    }
+  });
+}
+
+function clearCompare() {
+  document.querySelectorAll('.compare-checkbox').forEach(cb => { cb.checked = false; });
+  updateCompareChartFromSelection();
+}
+
+function renderSavedDeals(){
+  const box = document.getElementById('savedDeals');
+  if (!savedDeals.length){
+    box.textContent = 'No saved deals yet.';
+    renderCompareList();
+    return;
+  }
+  box.innerHTML = savedDeals.map((d, i) => `
+    <div class="saved-item" style="display:flex;justify-content:space-between;align-items:flex-start;padding-right:10px;">
+      <div style="flex:1;">
+        <strong>${i+1}. ${d.name}</strong><br>
+        ${d.submarket}<br>
+        Cap Rate: ${d.cap} • Price/Unit: ${d.ppu}<br>
+        Cash Invested: ${d.cash} • Stabilized Value: ${d.value}<br>
+        Refi Result: ${d.refi} • Score: ${Number(d.score)||0}%
+      </div>
+      <div style="display:flex;flex-direction:column;gap:5px;min-width:80px;">
+        <button onclick="loadDeal(${i})" style="background:#007bff;color:#fff;border:none;padding:6px 12px;border-radius:6px;font-size:14px;cursor:pointer;font-weight:bold;width:100%;">Load</button>
+        <button onclick="deleteDeal(${i})" style="background:#dc2626;color:#fff;border:none;padding:6px 12px;border-radius:6px;font-size:14px;cursor:pointer;font-weight:bold;width:100%;">Delete</button>
+      </div>
+    </div>
+  `).join('');
+  renderCompareList();
+}
+
+function deleteDeal(index){
+  const dealName = savedDeals[index].name;
+  showConfirmation(
+    'Delete Saved Deal',
+    `Are you sure you want to delete "${dealName}"?`,
+    () => {
+      savedDeals.splice(index, 1);
+      renderSavedDeals();
+      persistState();
+      showMessage('Saved deal deleted.');
+    }
+  );
+}
+
+function loadDeal(index){
+  if(!savedDeals[index]) return;
+  const deal = savedDeals[index];
+  
+  showConfirmation(
+    'Load Deal',
+    `Do you want to load "${deal.name}"? This will replace current inputs.`,
+    () => {
+      // Check if we have the full input data (newer saves)
+      if(deal.inputs) {
+        // Restore all input fields
+        Object.entries(deal.inputs).forEach(([fieldId, value]) => {
+          const el = document.getElementById(fieldId);
+          if(el) el.value = value || '';
+        });
+        
+        // Format all inputs properly
+        formatAllInputs();
+        
+        // Recalculate with loaded data
+        calculate();
+        
+        showMessage(`✅ Loaded: ${deal.name}`);
+      } else {
+        // Legacy saves without full inputs - just load name and submarket
+        document.getElementById('dealName').value = deal.name || '';
+        document.getElementById('submarket').value = deal.submarket || '';
+        showMessage(`⚠️ Partial load: ${deal.name} (legacy save - only name/submarket available)`);
+      }
+      
+      // Scroll to top to show loaded deal
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  );
+}
+
+function exportReport(){
+  if(savedDeals.length === 0){
+    showMessage('No saved deals to export.');
+    return;
+  }
+  
+  // Show export format selection modal
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.innerHTML = `
+    <div class="modal">
+      <h3>Export Saved Deals</h3>
+      <p>Choose a format to export your saved deals:</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:15px;">
+        <button class="modal-btn" style="background:#10b981;color:#fff;padding:15px 10px;" onclick="exportAsExcel()">Excel<br>(.xlsx)</button>
+        <button class="modal-btn" style="background:#10b981;color:#fff;padding:15px 10px;" onclick="exportAsJSON()">JSON</button>
+        <button class="modal-btn" style="background:#10b981;color:#fff;padding:15px 10px;" onclick="exportAsText()">Text</button>
+      </div>
+      <div style="text-align:center;">
+        <button class="modal-btn" style="background:#3b82f6;color:#fff;padding:10px 24px;" onclick="this.closest('.modal-overlay').remove()">Cancel</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  
+  overlay.onclick = (e) => {
+    if (e.target === overlay) overlay.remove();
+  };
+}
+
+function exportAsExcel(){
+  // Create Excel workbook using SheetJS
+  const worksheetData = [
+    ['Deal Name', 'Submarket', 'Cap Rate', 'Price/Unit', 'Cash Invested', 'Stabilized Value', 'Refi Result', 'Deal Score']
+  ];
+  
+  savedDeals.forEach(d => {
+    const cleanCap = (d.cap || '').replace(/[^\d.\-]/g, '');
+    const cleanPpu = (d.ppu || '').replace(/[^\d.\-]/g, '');
+    const cleanCash = (d.cash || '').replace(/[^\d.\-]/g, '');
+    const cleanValue = (d.value || '').replace(/[^\d.\-]/g, '');
+    const cleanRefi = (d.refi || '').replace(/[^\d.\-]/g, '');
+    
+    worksheetData.push([
+      d.name,
+      d.submarket,
+      parseFloat(cleanCap) || 0,
+      parseFloat(cleanPpu) || 0,
+      parseFloat(cleanCash) || 0,
+      parseFloat(cleanValue) || 0,
+      parseFloat(cleanRefi) || 0,
+      d.score || 0
+    ]);
+  });
+  
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet(worksheetData);
+  
+  // Set column widths
+  ws['!cols'] = [
+    {wch: 25}, // Deal Name
+    {wch: 15}, // Submarket
+    {wch: 12}, // Cap Rate
+    {wch: 15}, // Price/Unit
+    {wch: 18}, // Cash Invested
+    {wch: 18}, // Stabilized Value
+    {wch: 15}, // Refi Result
+    {wch: 12}  // Deal Score
+  ];
+  
+  XLSX.utils.book_append_sheet(wb, ws, 'Anuks Deals');
+  XLSX.writeFile(wb, `anuks-deals-${new Date().toISOString().slice(0,10)}.xlsx`);
+  
+  document.querySelector('.modal-overlay').remove();
+  showMessage('Excel file exported successfully!');
+}
+
+function exportAsJSON(){
+  const json = JSON.stringify(savedDeals, null, 2);
+  const blob = new Blob([json], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `anuks-deals-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  document.querySelector('.modal-overlay').remove();
+  showMessage('JSON file exported successfully!');
+}
+
+function exportAsText(){
+  let report = 'ANUKS DEAL ANALYZER - SAVED DEALS REPORT\n';
+  report += '==========================================\n';
+  report += `Generated: ${new Date().toLocaleString()}\n\n`;
+  
+  savedDeals.forEach((d, i) => {
+    report += `\nDEAL ${i+1}: ${d.name}\n`;
+    report += `${'='.repeat(50)}\n`;
+    report += `Submarket: ${d.submarket}\n`;
+    report += `Cap Rate: ${d.cap}\n`;
+    report += `Price/Unit: ${d.ppu}\n`;
+    report += `Cash Invested: ${d.cash}\n`;
+    report += `Stabilized Value: ${d.value}\n`;
+    report += `Refi Result: ${d.refi}\n`;
+    report += `Deal Score: ${d.score}%\n`;
+  });
+  
+  const blob = new Blob([report], {type:'text/plain'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `anuks-deals-report-${new Date().toISOString().slice(0,10)}.txt`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  document.querySelector('.modal-overlay').remove();
+  showMessage('Text report exported successfully!');
+}
+
+function brokerResponseText(){
+  calculate();
+  return `Broker Deal Response Summary
+
+Broker: ${t('brokerName') || 'N/A'}
+Deal: ${t('dealName')}
+Submarket: ${t('submarket')}
+Purchase Price: ${money(n('purchasePrice'))}
+Units: ${n('units')}
+
+Quick Read:
+- Cap Rate: ${document.getElementById('capRateOut').textContent}
+- Price per Unit: ${document.getElementById('ppuOut').textContent}
+- Current NOI: ${document.getElementById('noiOut').textContent}
+- Total Cash Invested Through Hold: ${document.getElementById('cashInvestedOut').textContent}
+- Stabilized Value: ${document.getElementById('stabilizedValueOut').textContent}
+- Refinance Result: ${document.getElementById('refiOut').textContent}
+- Deal Score: ${document.getElementById('dealScoreOut').textContent}
+
+Screening Comment:
+${document.getElementById('summaryText').textContent}`;
+}
+
+function generateBrokerResponse(){
+  calculate();
+  const broker = t('brokerName').trim();
+  const greeting = broker ? `Hi ${broker},` : 'Hi,';
+  const text = `${greeting}
+
+Thanks for sending this over.
+
+Based on our initial underwriting:
+
+• Deal: ${t('dealName')}
+• Submarket: ${t('submarket')}
+• Cap Rate: ${document.getElementById('capRateOut').textContent}
+• Price / Unit: ${document.getElementById('ppuOut').textContent}
+• Total Cash Invested: ${document.getElementById('cashInvestedOut').textContent}
+• Stabilized Value: ${document.getElementById('stabilizedValueOut').textContent}
+• Refinance Result: ${document.getElementById('refiOut').textContent}
+• Deal Score: ${document.getElementById('dealScoreOut').textContent}
+
+${document.getElementById('summaryText').textContent}
+
+We would like to review the rent roll, T-12, and any renovation details next.
+
+Best,
+Michael Anukwuem
+Anuks Home Solutions`;
+  document.getElementById('brokerResponseBox').value = text;
+  persistState();
+  // response generated silently
+}
+
+function copyGeneratedResponse(){
+  if(!document.getElementById('brokerResponseBox').value){
+    generateBrokerResponse();
+  }
+  navigator.clipboard.writeText(document.getElementById('brokerResponseBox').value)
+    .then(() => showMessage('✅ Response copied to clipboard!\nReady to paste into email or message.'))
+    .catch(() => showMessage('❌ Failed to copy. Please try again.'));
+}
+
+function copyBrokerResponse(){
+  showConfirmation(
+    'Copy Broker Response',
+    'Do you want to copy the broker response to clipboard?',
+    () => {
+      const text = brokerResponseText();
+      navigator.clipboard.writeText(text)
+        .then(() => showMessage('✅ Response copied to clipboard!\nReady to paste into email or message.'))
+        .catch(() => showMessage('❌ Failed to copy. Please try again.'));
+    }
+  );
+}
+
+function downloadBrokerResponse(){
+  showConfirmation(
+    'Download Summary',
+    'Do you want to download the deal summary?',
+    () => {
+      const text = brokerResponseText();
+      const blob = new Blob([text], {type:'text/plain'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'broker_deal_response_summary.txt';
+      a.click();
+      showMessage('Deal summary downloaded.');
+    }
+  );
+}
+
+async function shareDealSummary(){
+  try{
+    generateBrokerResponse();
+    const text = document.getElementById('brokerResponseBox').value || '';
+    if (navigator.share) {
+      await navigator.share({ title:'Anuks Deal Analyzer', text });
+    } else if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      showMessage('Share not available here. Summary copied instead.');
+    } else {
+      showMessage('Share not available on this device.');
+    }
+  } catch (err) {
+    const text = document.getElementById('brokerResponseBox').value || '';
+    if (err && (err.name === 'AbortError' || String(err).toLowerCase().includes('cancel'))) {
+      showMessage('Share canceled.');
+      return;
+    }
+    try{
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        showMessage('Share could not open. Summary copied instead.');
+      } else {
+        showMessage('Share could not open.');
+      }
+    } catch (copyErr) {
+      showMessage('Share could not open.');
+    }
+    console.error('shareDealSummary error:', err);
+  }
+}
+
+function resetDefaults(){
+  showConfirmation(
+    'Reset to Defaults',
+    'Are you sure you want to reset all fields and clear all data?',
+    () => {
+      // Clear localStorage
+      localStorage.removeItem('anuksDealAnalyzerFields');
+      
+      // Set all fields to empty to show placeholders
+      Object.entries(defaults).forEach(([k, v]) => {
+        const el = document.getElementById(k);
+        if(el) el.value = '';
+      });
+      calculate();
+      generateBrokerResponse();
+      showMessage('All fields cleared. Placeholders now visible.');
+    }
+  );
+}
+
+function formatAllInputs(){
+  document.querySelectorAll('input[type="text"]').forEach(input => {
+    if (['dealName','submarket','brokerName'].includes(input.id)) return;
+    const decimals = ['units', 'holdMonths', 'amortYears'].includes(input.id) ? 0 : 2;
+    formatInputValue(input, decimals);
+  });
+}
+
+// Auto-capitalize Deal Name, Submarket, and Broker Name
+['dealName', 'submarket', 'brokerName'].forEach(fieldId => {
+  const input = document.getElementById(fieldId);
+  if (input) {
+    input.addEventListener('input', function() {
+      const cursorPos = this.selectionStart;
+      const oldValue = this.value;
+      const newValue = oldValue.replace(/\b\w/g, char => char.toUpperCase());
+      if (oldValue !== newValue) {
+        this.value = newValue;
+        this.setSelectionRange(cursorPos, cursorPos);
+      }
+    });
+  }
+});
+
+document.querySelectorAll('input[type="text"]').forEach(input => {
+  if (['dealName','submarket','brokerName'].includes(input.id)) return;
+
+  input.addEventListener('input', function() {
+    const isWholeNumber = ['units', 'holdMonths', 'amortYears'].includes(this.id);
+    // Allow user to type, removing symbols and letters
+    let value = isWholeNumber ? this.value.replace(/[^\d]/g, '') : this.value.replace(/[^\d.]/g, '');
+
+    if (!isWholeNumber) {
+      const parts = value.split('.');
+      if (parts.length > 2) value = parts[0] + '.' + parts.slice(1).join('');
+    }
+    if (this.value !== value) this.value = value;
+  });
+
+  input.addEventListener('blur', () => {
+    const decimals = ['units', 'holdMonths', 'amortYears'].includes(input.id) ? 0 : 2;
+    formatInputValue(input, decimals);
+  });
+
+  input.addEventListener('focus', function() {
+    // Remove symbols and formatting for easy editing
+    const rawValue = this.value.replace(/[$%,\s]/g, '');
+    if (rawValue && !isNaN(rawValue)) this.value = rawValue;
+  });
+});
+
+document.getElementById('sectionMenu').addEventListener('change', function() {
+  const targetId = this.value;
+  if (targetId) {
+    const targetElement = document.querySelector(targetId);
+    if (targetElement) {
+      targetElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      this.value = '';
+    }
+  }
+});
+
+document.querySelectorAll('input').forEach(el => el.addEventListener('input', () => {
+  // Only auto-calculate and persist if at least purchasePrice has a value
+  const purchasePrice = document.getElementById('purchasePrice');
+  if(purchasePrice && purchasePrice.value && purchasePrice.value.trim() !== '') {
+    calculate();
+  }
+  persistState();
+}));
+
+try {
+  // Check version and clear old data format
+  const currentVersion = '2.2'; // New version - sample data with formatting
+  const savedVersion = localStorage.getItem('anuksDealAnalyzerVersion');
+  
+  if (savedVersion !== currentVersion) {
+    // Clear old format data for fresh sample
+    localStorage.removeItem('anuksDealAnalyzerFields');
+    localStorage.setItem('anuksDealAnalyzerVersion', currentVersion);
+    console.log('✅ Sample data loaded');
+  }
+  
+  // Set default values
+  Object.entries(defaults).forEach(([k, v]) => {
+    const el = document.getElementById(k);
+    if(el && !el.value) el.value = v;
+  });
+  restoreState();
+  formatAllInputs();
+  calculate();
+  renderSavedDeals();
+  renderCompareList();
+  console.log('✅ Initial calculations completed');
+} catch (error) {
+  console.error('❌ Initialization error:', error);
+  showMessage('Initialization issue detected. Please refresh once.');
+}
+
+// Wire up refresh and clear buttons
+const refreshBtn = document.getElementById('refreshChart');
+if (refreshBtn) refreshBtn.addEventListener('click', updateCompareChartFromSelection);
+const clearBtn = document.getElementById('clearCompare');
+if (clearBtn) clearBtn.addEventListener('click', clearCompare);
+
+// Ensure functions are globally accessible
+window.calculate = calculate;
+window.saveDeal = saveDeal;
+window.copyBrokerResponse = copyBrokerResponse;
+window.downloadBrokerResponse = downloadBrokerResponse;
+window.resetDefaults = resetDefaults;
+window.generateBrokerResponse = generateBrokerResponse;
+window.copyGeneratedResponse = copyGeneratedResponse;
+window.shareDealSummary = shareDealSummary;
+window.deleteDeal = deleteDeal;
+window.loadDeal = loadDeal;
+window.exportReport = exportReport;
+
+console.log('✅ Anuks Deal Analyzer fully loaded and ready!');
+console.log('Functions available:', {
+  calculate: typeof calculate,
+  saveDeal: typeof saveDeal,
+  copyBrokerResponse: typeof copyBrokerResponse,
+  downloadBrokerResponse: typeof downloadBrokerResponse,
+  resetDefaults: typeof resetDefaults,
+  generateBrokerResponse: typeof generateBrokerResponse,
+  copyGeneratedResponse: typeof copyGeneratedResponse,
+  shareDealSummary: typeof shareDealSummary,
+  deleteDeal: typeof deleteDeal
+});
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./service-worker.js?v=2026.04.05.032955', { updateViaCache: 'none' }).catch((err) => {
+      console.error('Service worker registration failed:', err);
+    });
+  });
+}
+</script>
+</body>
+</html>
